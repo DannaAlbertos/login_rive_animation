@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../models/dress.dart';
 import '../services/dress_service.dart';
 import '../theme.dart';
+
+/// Si el stock es menor a este valor se muestra "Poco stock" en naranja.
+/// (El ejemplo de la rúbrica usa 50; tus vestidos tienen pocas piezas, por eso 5.)
+const int kLowStockThreshold = 5;
+
+/// Precio con formato de moneda: $1,350.00
+String formatMoney(double value) =>
+    NumberFormat.currency(locale: 'es_MX', symbol: '\$').format(value);
 
 /// Imagen del vestido con placeholder si no hay foto o falla la carga.
 class DressImage extends StatelessWidget {
@@ -42,6 +51,7 @@ class DressImage extends StatelessWidget {
         alignment: alignment,
         loadingBuilder: (context, child, progress) =>
             progress == null ? child : placeholder,
+        // Si la URL falla (Supabase caído, URL mala) se muestra el placeholder
         errorBuilder: (context, error, stack) => placeholder,
       ),
     );
@@ -59,7 +69,6 @@ class DressCard extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(20),
       elevation: 0,
-      shadowColor: AppColors.pink.withOpacity(0.2),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
@@ -89,16 +98,12 @@ class DressCard extends StatelessWidget {
                         alignment: Alignment.topCenter,
                       ),
                     ),
-                    Positioned(
-                      top: 10,
-                      left: 10,
-                      child: _Badge(
-                        text: dress.inStock ? 'Talla ${dress.size}' : 'Agotado',
-                        color: dress.inStock ? Colors.white : Colors.black87,
-                        textColor:
-                            dress.inStock ? AppColors.ink : Colors.white,
+                    if (dress.size.isNotEmpty)
+                      Positioned(
+                        top: 10,
+                        left: 10,
+                        child: _Badge(text: 'Talla ${dress.size}'),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -106,9 +111,12 @@ class DressCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       dress.category.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                           fontSize: 11,
                           letterSpacing: 1,
@@ -126,27 +134,19 @@ class DressCard extends StatelessWidget {
                           color: AppColors.ink),
                     ),
                     const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          '\$${dress.price.toStringAsFixed(2)}',
+                          formatMoney(dress.price),
                           style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
                               color: AppColors.ink),
                         ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'Stock: ${dress.stock}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.end,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.muted),
-                          ),
-                        ),
+                        _StockChip(stock: dress.stock),
                       ],
                     ),
                   ],
@@ -160,24 +160,57 @@ class DressCard extends StatelessWidget {
   }
 }
 
+/// Indicador de stock: Agotado / Poco stock (naranja) / Stock: N.
+class _StockChip extends StatelessWidget {
+  final int stock;
+  const _StockChip({required this.stock});
+
+  @override
+  Widget build(BuildContext context) {
+    final String text;
+    final Color fg;
+    final Color bg;
+    if (stock <= 0) {
+      text = 'Agotado';
+      fg = Colors.grey.shade700;
+      bg = Colors.grey.shade200;
+    } else if (stock < kLowStockThreshold) {
+      text = 'Poco stock';
+      fg = const Color(0xFFE65100); // naranja
+      bg = const Color(0xFFFFF3E0);
+    } else {
+      text = 'Stock: $stock';
+      fg = const Color(0xFF2E7D32);
+      bg = const Color(0xFFE8F5E9);
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(text,
+          style: TextStyle(
+              fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+    );
+  }
+}
+
 class _Badge extends StatelessWidget {
   final String text;
-  final Color color;
-  final Color textColor;
-  const _Badge(
-      {required this.text, required this.color, required this.textColor});
+  const _Badge({required this.text});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.92),
+        color: Colors.white.withOpacity(0.92),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(text,
-          style: TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w700, color: textColor)),
+          style: const TextStyle(
+              fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.ink)),
     );
   }
 }

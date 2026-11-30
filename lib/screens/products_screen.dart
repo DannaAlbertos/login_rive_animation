@@ -5,10 +5,10 @@ import '../models/dress.dart';
 import '../services/dress_service.dart';
 import '../theme.dart';
 import '../widgets/dress_card.dart';
+import '../widgets/server_error_view.dart';
 import 'login_screen.dart';
 
-/// Se mantiene el nombre ProductsScreen para que login_screen.dart
-/// siga navegando aquí sin cambios. Ahora muestra el catálogo de vestidos.
+/// Catálogo de productos (vestidos): buscador, filtros por categoría y tarjetas.
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
 
@@ -21,6 +21,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   late Future<List<Dress>> _future;
   String _query = '';
   String _category = 'Todos';
+  List<String> _knownCategories = [];
 
   @override
   void initState() {
@@ -28,6 +29,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     _future = _service.getAll();
   }
 
+  // El botón "Reintentar" vuelve a disparar la petición a la API
   void _reload() => setState(() => _future = _service.getAll());
 
   Future<void> _logout() async {
@@ -95,18 +97,21 @@ class _ProductsScreenState extends State<ProductsScreen> {
             return const Center(
                 child: CircularProgressIndicator(color: AppColors.pink));
           }
+          // Error de red: vista amigable con botón "Reintentar"
           if (snap.hasError) {
-            return _ErrorView(message: '${snap.error}', onRetry: _reload);
+            return ServerErrorView(error: snap.error!, onRetry: _reload);
           }
           final all = snap.data ?? [];
           final categories = [
             'Todos',
             ...{for (final d in all) d.category}
           ];
+          _knownCategories = categories.where((c) => c != 'Todos').toList();
           final shown = _filter(all);
 
           return Column(
             children: [
+              // Buscador por nombre / color / talla
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: TextField(
@@ -129,6 +134,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   ),
                 ),
               ),
+              // Chips de categoría
               SizedBox(
                 height: 42,
                 child: ListView.separated(
@@ -187,13 +193,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         child: Text('No encontramos vestidos con ese filtro',
                             style: TextStyle(color: AppColors.muted)))
                     : GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
                         gridDelegate:
                             const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 280,
                           mainAxisSpacing: 18,
                           crossAxisSpacing: 18,
-                          childAspectRatio: 0.68,
+                          childAspectRatio: 0.6,
                         ),
                         itemCount: shown.length,
                         itemBuilder: (_, i) => DressCard(
@@ -217,7 +223,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => ConstrainedBox(
+      builder: (sheetCtx) => ConstrainedBox(
         constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.85),
         child: SingleChildScrollView(
@@ -275,7 +281,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              Text('\$${d.price.toStringAsFixed(2)}',
+              Text(formatMoney(d.price),
                   style: const TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
@@ -310,43 +316,6 @@ class _InfoChip extends StatelessWidget {
               style: const TextStyle(
                   fontWeight: FontWeight.w600, color: AppColors.pinkDark)),
         ],
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-  const _ErrorView({required this.message, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_rounded,
-                size: 56, color: AppColors.pink),
-            const SizedBox(height: 12),
-            const Text('No se pudo cargar el catálogo',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text(message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted)),
-            const SizedBox(height: 18),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.pink,
-                  minimumSize: const Size(160, 48)),
-              onPressed: onRetry,
-              child: const Text('Reintentar'),
-            ),
-          ],
-        ),
       ),
     );
   }
