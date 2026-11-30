@@ -136,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
               autofocus: true,
               keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(
-                hintText: 'Email',
+                hintText: 'Correo electrónico',
                 prefixIcon: Icon(Icons.email_rounded),
               ),
             ),
@@ -313,7 +313,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'CATÁLOGO CHERRY',
+                              'CATÁLOGO CHERRY DRESS BOUTIQUE',
                               style: TextStyle(
                                 fontSize: 12,
                                 letterSpacing: 2,
@@ -367,7 +367,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 });
                               },
                               decoration: _decoration(
-                                hint: 'Email',
+                                hint: 'Correo electrónico',
                                 icon: Icons.email_rounded,
                               ),
                             ),
@@ -388,7 +388,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               },
                               obscureText: _isObscure,
                               decoration: _decoration(
-                                hint: 'Password',
+                                hint: 'Contraseña',
                                 icon: Icons.lock_rounded,
                                 suffix: IconButton(
                                   onPressed: () {
@@ -414,7 +414,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: TextButton(
                                 onPressed: _forgotPassword,
                                 child: const Text(
-                                  'Forgot password?',
+                                  'Olvidaste tu contraseña?',
                                   style: TextStyle(
                                     color: _pinkDark,
                                     fontWeight: FontWeight.w600,
@@ -465,7 +465,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ),
                                       )
                                     : const Text(
-                                        'Login',
+                                        'Iniciar sesión',
                                         style: TextStyle(
                                           fontSize: 17,
                                           fontWeight: FontWeight.w700,
@@ -481,7 +481,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text("Don't have an account?",
+                          const Text("No tienes una cuenta?",
                               style: TextStyle(color: _muted)),
                           // B1. "Sign up" navega con Navigator.push (para poder regresar)
                           TextButton(
@@ -494,7 +494,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               );
                             },
                             child: const Text(
-                              'Sign up',
+                              'Crear cuenta',
                               style: TextStyle(
                                 color: _pinkDark,
                                 fontWeight: FontWeight.bold,
