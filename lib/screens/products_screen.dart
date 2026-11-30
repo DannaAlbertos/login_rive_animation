@@ -6,6 +6,7 @@ import '../services/dress_service.dart';
 import '../theme.dart';
 import '../widgets/dress_card.dart';
 import '../widgets/server_error_view.dart';
+import 'settings_screen.dart';
 import 'login_screen.dart';
 
 /// Catálogo de productos (vestidos): buscador, filtros por categoría y tarjetas.
@@ -82,6 +83,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Configuración',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+            icon: const Icon(Icons.settings_rounded, color: AppColors.ink),
+          ),
           IconButton(
             tooltip: 'Cerrar sesión',
             onPressed: _logout,
