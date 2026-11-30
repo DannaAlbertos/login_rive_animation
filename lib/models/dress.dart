@@ -24,20 +24,34 @@ class Dress {
   });
 
   /// Mismos nombres de campo que devuelve tu API Spring Boot (GET /dresses).
+  /// La categoría puede venir como texto ("Fiesta") o como objeto {"category": "Fiesta"}.
   factory Dress.fromJson(Map<String, dynamic> json) => Dress(
         id: (json['id'] as num?)?.toInt() ?? 0,
-        name: json['name'] ?? '',
-        description: json['description'] ?? '',
+        name: (json['name'] ?? '').toString(),
+        description: (json['description'] ?? '').toString(),
         category: json['category'] is Map
-        ? (json['category']['category'] ?? '').toString()
-        : (json['category'] ?? '').toString(),
-        size: json['size'] ?? '',
-        color: json['color'] ?? '',
+            ? (json['category']['category'] ?? '').toString()
+            : (json['category'] ?? '').toString(),
+        size: (json['size'] ?? '').toString(),
+        color: (json['color'] ?? '').toString(),
         price: (json['price'] as num?)?.toDouble() ?? 0,
         stock: (json['stock'] as num?)?.toInt() ?? 0,
-        imageUrl: json['imageUrl'] ?? '',
+        imageUrl: (json['imageUrl'] ?? '').toString(),
         available: json['available'] ?? true,
       );
+
+  /// Cuerpo para POST / PUT hacia Spring Boot (el id va en la URL, no en el JSON).
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'description': description,
+        'category': category,
+        'size': size,
+        'color': color,
+        'price': price,
+        'stock': stock,
+        'imageUrl': imageUrl,
+        'available': available,
+      };
 
   bool get inStock => available && stock > 0;
 }
