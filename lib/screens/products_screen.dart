@@ -6,6 +6,8 @@ import '../services/dress_service.dart';
 import '../theme.dart';
 import '../widgets/dress_card.dart';
 import '../widgets/server_error_view.dart';
+import '../services/dress_crud_service.dart';
+import 'dress_form_screen.dart';
 import 'settings_screen.dart';
 import 'login_screen.dart';
 
@@ -55,6 +57,53 @@ class _ProductsScreenState extends State<ProductsScreen> {
     }).toList();
   }
 
+  void _showMsg(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  // Crear (dress == null) o editar un producto existente
+  Future<void> _openForm({Dress? dress}) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DressFormScreen(dress: dress, categories: _knownCategories),
+      ),
+    );
+    if (saved == true) _reload(); // refresca la lista con los datos de PostgreSQL
+  }
+
+  // Eliminar (DELETE) con confirmación
+  Future<void> _confirmDelete(Dress d) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Eliminar producto'),
+        content: Text('¿Seguro que quieres eliminar "${d.name}"? Esta acción no se puede deshacer.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      await DressCrudService().delete(d.id);
+      if (!mounted) return;
+      _showMsg('Producto eliminado');
+      _reload();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showMsg(e.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -97,6 +146,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
           ),
           const SizedBox(width: 8),
         ],
+      ),
+      // Alta de producto (POST)
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openForm(),
+        backgroundColor: AppColors.pink,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Nuevo'),
       ),
       body: FutureBuilder<List<Dress>>(
         future: _future,
@@ -294,6 +351,45 @@ class _ProductsScreenState extends State<ProductsScreen> {
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink)),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(sheetCtx);
+                        _openForm(dress: d);
+                      },
+                      icon: const Icon(Icons.edit_rounded),
+                      label: const Text('Editar'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.pinkDark,
+                        side: const BorderSide(color: AppColors.pink),
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.pop(sheetCtx);
+                        _confirmDelete(d);
+                      },
+                      icon: const Icon(Icons.delete_rounded),
+                      label: const Text('Eliminar'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.red.shade400,
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
