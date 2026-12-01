@@ -8,6 +8,7 @@ import '../services/dress_crud_service.dart';
 import '../services/dress_service.dart';
 import '../services/storage_service.dart';
 import '../theme.dart';
+import '../widgets/cloud_image_picker.dart';
 
 /// Formulario para crear (dress == null) o editar un producto.
 /// Si se elige una foto nueva, se sube a Supabase Storage y se guarda su URL en imageUrl.
@@ -66,7 +67,71 @@ class _DressFormScreenState extends State<DressFormScreen> {
     super.dispose();
   }
 
+  // Al tocar la foto: elegir entre la nube (Supabase) o el dispositivo
   Future<void> _pickImage() async {
+    final option = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 44,
+              height: 5,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.cloud_rounded, color: AppColors.pink),
+              title: const Text('Elegir de la nube'),
+              subtitle: const Text('Fotos que ya están en Supabase'),
+              onTap: () => Navigator.pop(ctx, 'cloud'),
+            ),
+            ListTile(
+              leading:
+                  const Icon(Icons.folder_open_rounded, color: AppColors.pink),
+              title: const Text('Galería del dispositivo'),
+              subtitle: const Text('Fotos guardadas en el emulador o celular'),
+              onTap: () => Navigator.pop(ctx, 'device'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (option == 'cloud') await _pickFromCloud();
+    if (option == 'device') await _pickFromDevice();
+  }
+
+  // Foto que ya está en el bucket: solo se guarda su URL, no se vuelve a subir
+  Future<void> _pickFromCloud() async {
+    final url = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => const CloudImagePicker(),
+    );
+    if (url == null) return;
+    setState(() {
+      _imageUrl = url;
+      _newImageBytes = null;
+      _newImageName = null;
+    });
+  }
+
+  // Galería del dispositivo. La foto se sube a Supabase al presionar "Guardar".
+  Future<void> _pickFromDevice() async {
     final file = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       maxWidth: 1600,
@@ -74,6 +139,10 @@ class _DressFormScreenState extends State<DressFormScreen> {
     );
     if (file == null) return;
     final bytes = await file.readAsBytes();
+    if (bytes.length > 8 * 1024 * 1024) {
+      _showMsg('La imagen pesa más de 8 MB');
+      return;
+    }
     setState(() {
       _newImageBytes = bytes;
       _newImageName = file.name;

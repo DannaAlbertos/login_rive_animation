@@ -25,6 +25,18 @@ class StorageService {
     return _storage.from(SupabaseConfig.bucket).getPublicUrl(path);
   }
 
+  /// URLs públicas de todas las imágenes que ya están en el bucket.
+  /// (Requiere la política de lectura de policies.sql)
+  Future<List<String>> listImageUrls() async {
+    final files = await _storage.from(SupabaseConfig.bucket).list();
+    // Se listan todos los archivos (no solo los que terminan en .png/.jpg);
+    // las carpetas no tienen id y el marcador vacío se omite.
+    return files
+        .where((f) => f.id != null && f.name != '.emptyFolderPlaceholder')
+        .map((f) => _storage.from(SupabaseConfig.bucket).getPublicUrl(f.name))
+        .toList();
+  }
+
   static String _mime(String ext) {
     switch (ext) {
       case 'png':
