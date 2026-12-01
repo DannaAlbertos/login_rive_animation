@@ -4,6 +4,7 @@ import 'package:rive/rive.dart' hide LinearGradient;
 import 'dart:async';
 //5.1 Importar Firebase Auth y la pantalla de productos
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'products_screen.dart';
 import 'signup_screen.dart';
 
@@ -14,6 +15,10 @@ const _pinkDark = Color(0xFFB81862);
 const _pinkField = Color(0xFFFFF1F7);
 const _ink = Color(0xFF2A1B26);
 const _muted = Color(0xFF8A7A85);
+
+// Web client ID de Google (no es un secreto). Dónde sacarlo: Firebase Console >
+// Authentication > Sign-in method > Google > Web SDK configuration > Web client ID
+const _googleWebClientId = '583993646816-jho6pq4amcq6utgqds2a2iuqoonkfi9q.apps.googleusercontent.com';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -48,6 +53,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   //5.2 Variable para mostrar el CircularProgressIndicator mientras carga
   bool _isLoading = false;
+
+  // Loading del botón "Continuar con Google"
+  bool _isGoogleLoading = false;
 
   // A2. Mensaje global ÚNICO (OWASP): no dice si falló el correo o la contraseña
   void _showInvalidCredentials() {
@@ -179,6 +187,72 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  // C2. Inicio de sesión con Google integrado al flujo del osito
+  Future<void> _onGoogle() async {
+    if (_isLoading || _isGoogleLoading) return;
+
+    //Cerrar teclado y oso neutro
+    FocusScope.of(context).unfocus();
+    _typingDebounce?.cancel();
+    _isChecking?.change(false);
+    _isHandsUp?.change(false);
+    _numLook?.value = 50.0;
+
+    setState(() {
+      _isGoogleLoading = true;
+    });
+
+    try {
+      // Selector de cuentas nativo de Google (sin navegador)
+      final googleSignIn = GoogleSignIn(serverClientId: _googleWebClientId);
+      await googleSignIn.signOut(); // para que siempre pregunte la cuenta
+      final googleUser = await googleSignIn.signIn();
+      if (googleUser == null) {
+        // El usuario cerró el selector: no es un error
+        if (!mounted) return;
+        setState(() {
+          _isGoogleLoading = false;
+        });
+        return;
+      }
+
+      // Con el token de Google se autentica en Firebase
+      final googleAuth = await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+      await FirebaseAuth.instance.signInWithCredential(credential);
+
+      // El osito celebra y esperamos a que termine su animación
+      if (!mounted) return;
+      setState(() {
+        _isGoogleLoading = false;
+      });
+      _trigSuccess?.fire();
+      await Future.delayed(const Duration(seconds: 2));
+
+      //Navegar al catálogo
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const ProductsScreen()),
+      );
+    } catch (e) {
+      // Solo en modo debug: aquí aparece el código real del fallo
+      if (kDebugMode) debugPrint('Google sign-in error: $e');
+      if (!mounted) return;
+      setState(() {
+        _isGoogleLoading = false;
+      });
+      _trigFail?.fire();
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo iniciar sesión con Google')),
+      );
+    }
   }
 
   //2.2. Crear los oyentes o listeners
@@ -471,6 +545,76 @@ class _LoginScreenState extends State<LoginScreen> {
                                           fontWeight: FontWeight.w700,
                                           letterSpacing: 0.5,
                                         ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Expanded(child: Divider(color: Colors.grey.shade300)),
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 12),
+                                  child: Text('o', style: TextStyle(color: _muted)),
+                                ),
+                                Expanded(child: Divider(color: Colors.grey.shade300)),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            // C2. Botón "Continuar con Google"
+                            SizedBox(
+                              width: double.infinity,
+                              height: 54,
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: _ink,
+                                  side: BorderSide(color: Colors.grey.shade300),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                onPressed: (_isLoading || _isGoogleLoading)
+                                    ? null
+                                    : _onGoogle,
+                                child: _isGoogleLoading
+                                    ? const SizedBox(
+                                        height: 22,
+                                        width: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: _pink,
+                                        ),
+                                      )
+                                    : Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Container(
+                                            width: 26,
+                                            height: 26,
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: Colors.grey.shade300,
+                                              ),
+                                            ),
+                                            child: const Text(
+                                              'G',
+                                              style: TextStyle(
+                                                color: Color(0xFF4285F4),
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          const Text(
+                                            'Continuar con Google',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                               ),
                             ),
