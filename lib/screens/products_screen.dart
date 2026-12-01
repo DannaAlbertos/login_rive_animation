@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 
 import '../models/dress.dart';
 import '../services/dress_service.dart';
@@ -9,6 +10,7 @@ import '../widgets/server_error_view.dart';
 import '../services/dress_crud_service.dart';
 import 'dress_form_screen.dart';
 import 'settings_screen.dart';
+import 'chat_screen.dart';
 import 'login_screen.dart';
 
 /// Catálogo de productos (vestidos): buscador, filtros por categoría y tarjetas.
@@ -133,6 +135,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Asistente de compras',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ChatScreen()),
+            ),
+            icon: const Icon(Icons.smart_toy_rounded, color: AppColors.ink),
+          ),
+          IconButton(
             tooltip: 'Configuración',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
@@ -159,8 +168,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         future: _future,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return const Center(
-                child: CircularProgressIndicator(color: AppColors.pink));
+            return const _LottieState(message: 'Cargando catálogo...');
           }
           // Error de red: vista amigable con botón "Reintentar"
           if (snap.hasError) {
@@ -254,9 +262,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
               ),
               Expanded(
                 child: shown.isEmpty
-                    ? const Center(
-                        child: Text('No encontramos vestidos con ese filtro',
-                            style: TextStyle(color: AppColors.muted)))
+                    ? const _LottieState(
+                        message: 'No encontramos vestidos con ese filtro')
                     : GridView.builder(
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
                         gridDelegate:
@@ -419,6 +426,36 @@ class _InfoChip extends StatelessWidget {
           Text(text,
               style: const TextStyle(
                   fontWeight: FontWeight.w600, color: AppColors.pinkDark)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Estado con animación Lottie (cargando / lista vacía).
+/// El archivo assets/vacio.json puede reemplazarse por cualquier animación de LottieFiles.
+class _LottieState extends StatelessWidget {
+  final String message;
+  const _LottieState({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Lottie.asset(
+            'assets/vacio.json',
+            width: 160,
+            height: 160,
+            repeat: true,
+            errorBuilder: (_, __, ___) => const Icon(
+                Icons.checkroom_rounded,
+                size: 64,
+                color: AppColors.pink),
+          ),
+          const SizedBox(height: 8),
+          Text(message, style: const TextStyle(color: AppColors.muted)),
         ],
       ),
     );

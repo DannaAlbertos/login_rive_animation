@@ -53,3 +53,4 @@ lib/firebase_options.dart
 **/GoogleService-Info.plist
 
 lib/supabase_config.dart
+lib/ai_config.dart
