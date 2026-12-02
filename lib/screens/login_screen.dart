@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'products_screen.dart';
 import 'signup_screen.dart';
+import '../widgets/discord_login_button.dart';
 
 // Colores del login
 const _pink = Color(0xFFEE2680);
@@ -253,6 +254,17 @@ class _LoginScreenState extends State<LoginScreen> {
         const SnackBar(content: Text('No se pudo iniciar sesión con Google')),
       );
     }
+  }
+
+  // DISCORD: el osito celebra y se navega al catálogo cuando Supabase confirma la sesión
+  Future<void> _onDiscordSuccess() async {
+    _trigSuccess?.fire();
+    await Future.delayed(const Duration(seconds: 2));
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const ProductsScreen()),
+    );
   }
 
   //2.2. Crear los oyentes o listeners
@@ -617,6 +629,28 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ],
                                       ),
                               ),
+                            ),
+                            const SizedBox(height: 12),
+                            // DISCORD: botón "Continuar con Discord" (Supabase Auth)
+                            DiscordLoginButton(
+                              enabled: !(_isLoading || _isGoogleLoading),
+                              onStart: () {
+                                FocusScope.of(context).unfocus();
+                                _typingDebounce?.cancel();
+                                _isChecking?.change(false);
+                                _isHandsUp?.change(false);
+                                _numLook?.value = 50.0;
+                              },
+                              onSuccess: _onDiscordSuccess,
+                              onError: () {
+                                _trigFail?.fire();
+                                ScaffoldMessenger.of(context).clearSnackBars();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('No se pudo iniciar sesión con Discord'),
+                                  ),
+                                );
+                              },
                             ),
                           ],
                         ),

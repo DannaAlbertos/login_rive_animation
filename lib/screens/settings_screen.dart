@@ -1,8 +1,8 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../services/auth_service.dart';
 import '../services/dress_service.dart';
 import '../theme.dart';
 import 'login_screen.dart';
@@ -12,7 +12,7 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   Future<void> _logout(BuildContext context) async {
-    await FirebaseAuth.instance.signOut();
+    await AuthService.signOutAll(); // Firebase y Supabase
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -22,8 +22,8 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Usuario autenticado en Firebase
-    final user = FirebaseAuth.instance.currentUser;
+    // Usuario autenticado: Firebase (correo/Google) o Supabase (Discord)
+    final profile = AuthService.currentProfile();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -35,12 +35,12 @@ class SettingsScreen extends StatelessWidget {
         title: const Text('Configuración',
             style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
       ),
-      body: user == null
+      body: profile == null
           ? const Center(child: Text('No hay una sesión activa'))
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                _ProfileBadge(user: user),
+                _ProfileBadge(profile: profile),
                 const SizedBox(height: 20),
                 _Card(
                   child: ListTile(
@@ -93,18 +93,16 @@ class _Card extends StatelessWidget {
 
 /// Gafete de perfil: correo, foto o avatar, UID y fecha de creación.
 class _ProfileBadge extends StatelessWidget {
-  final User user;
-  const _ProfileBadge({required this.user});
+  final ProfileData profile;
+  const _ProfileBadge({required this.profile});
 
   @override
   Widget build(BuildContext context) {
-    final email = user.email ?? 'Sin correo';
-    final photo = user.photoURL;
-    final initial = (user.displayName ?? email).trim().isEmpty
-        ? '?'
-        : (user.displayName ?? email).trim()[0].toUpperCase();
-    final isGoogle = user.providerData.any((p) => p.providerId == 'google.com');
-    final created = user.metadata.creationTime;
+    final email = profile.email;
+    final photo = profile.photoUrl;
+    final label = (profile.name ?? email).trim();
+    final initial = label.isEmpty ? '?' : label[0].toUpperCase();
+    final created = profile.createdAt;
     final createdText = created == null
         ? 'No disponible'
         : DateFormat('dd/MM/yyyy, HH:mm').format(created.toLocal());
@@ -193,7 +191,7 @@ class _ProfileBadge extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    isGoogle ? 'Cuenta de Google' : 'Correo y contraseña',
+                    profile.provider,
                     style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -209,9 +207,9 @@ class _ProfileBadge extends StatelessWidget {
                 _InfoRow(
                   icon: Icons.fingerprint_rounded,
                   label: 'UID',
-                  value: user.uid,
+                  value: profile.uid,
                   onCopy: () {
-                    Clipboard.setData(ClipboardData(text: user.uid));
+                    Clipboard.setData(ClipboardData(text: profile.uid));
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('UID copiado')),
                     );
